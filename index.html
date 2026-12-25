@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Для тебя 🌸</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070709;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      width: min(390px, 92vw);
+      background: #141519;
+      border: 1px solid #262830;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    }
+    .msg {
+      background: #22242c;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.35;
+      width: fit-content;
+    }
+    .btn {
+      margin-top: 4px;
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: #ff4da6;
+      color: #fff;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    canvas {
+      display: none;
+      width: 100vw;
+      height: 100dvh;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="intro">
+    <div class="msg">Смотри, что есть для тебя</div>
+    <div class="msg">для тебя 🌸</div>
+    <button class="btn" id="openBtn">Открыть</button>
+  </div>
+  <canvas id="c"></canvas>
+
+  <script>
+    const PHRASE = "для тебя ";
+    const openBtn = document.getElementById("openBtn");
+    const intro = document.getElementById("intro");
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    let startTime = 0;
+    let exploded = false;
+
+    function resize() {
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+
+    function buildFlower() {
+      particles = [];
+      const layers = 6;
+      const perLayer = 190;
+      let idx = 0;
+
+      for (let l = 0; l < layers; l++) {
+        const petals = 5 + (l % 2);
+        for (let i = 0; i < perLayer; i++) {
+          const u = (i / perLayer) * Math.PI * 2;
+          const v = l / (layers - 1);
+          const r = 45 + v * 135;
+          const wave = Math.sin(u * petals + l * 0.4) * (18 + v * 28);
+          const x = Math.cos(u) * (r + wave);
+          const y = Math.sin(u) * (r + wave) * 0.85 - 15;
+          const z = Math.cos(v * Math.PI) * 60 + Math.sin(u * 2) * 15;
+          const ch = PHRASE[idx % PHRASE.length];
+          idx++;
+          particles.push({
+            bx: x, by: y, bz: z,
+            x: (Math.random() - 0.5) * 500,
+            y: (Math.random() - 0.5) * 500,
+            vx: (Math.random() - 0.5) * 4,
+            vy: (Math.random() - 0.5) * 4 - 1.5,
+            alpha: 1,
+            v,
+            ch
+          });
+        }
+      }
+    }
+
+    function draw(now) {
+      const t = (now - startTime) / 1000;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      ctx.fillStyle = "rgba(7, 7, 9, 0.28)";
+      ctx.fillRect(0, 0, w, h);
+
+      const bloom = Math.min(1, t / 3.2);
+      const rot = t * 0.45;
+      if (t > 11.5) exploded = true;
+
+      ctx.font = "600 12px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (const p of particles) {
+        if (!exploded) {
+          const cosR = Math.cos(rot), sinR = Math.sin(rot);
+          const rx = p.bx * cosR - p.bz * sinR;
+          const tx = rx * bloom;
+          const ty = p.by * bloom;
+          p.x += (tx - p.x) * 0.08;
+          p.y += (ty - p.y) * 0.08;
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha = Math.max(0, p.alpha - 0.012);
+        }
+
+        const light = 48 + p.v * 34;
+        ctx.fillStyle = `hsla(332, 95%, ${light}%, ${p.alpha})`;
+        ctx.fillText(p.ch, w / 2 + p.x, h / 2 + p.y);
+      }
+
+      if (particles.some(p => p.alpha > 0.01)) {
+        requestAnimationFrame(draw);
+      }
+    }
+
+    openBtn.addEventListener("click", () => {
+      intro.style.display = "none";
+      canvas.style.display = "block";
+      resize();
+      buildFlower();
+      startTime = performance.now();
+      requestAnimationFrame(draw);
+    });
+
+    window.addEventListener("resize", resize);
+  </script>
+</body>
+</html>
